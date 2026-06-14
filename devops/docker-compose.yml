@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Durable Relational Storage
+  sentinel-db:
+    image: postgres:16-alpine
+    container_name: sentinel-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sentinel_admin
+      POSTGRES_PASSWORD: sentinel_password
+      POSTGRES_DB: sentinel_route_db
+    ports:
+      - "5433:5432" # Shifted to 5433 to avoid conflicts with Scalewatch
+    volumes:
+      - sentinel_pgdata:/var/lib/postgresql/data
+
+  # High-Speed In-Memory Geospatial Store
+  sentinel-cache:
+    image: redis:7.2-alpine
+    container_name: sentinel-cache
+    restart: unless-stopped
+    ports:
+      - "6380:6379" # Shifted to 6380 to prevent conflicts
+    command: redis-server --appendonly yes # Ensure basic persistence is turned on
+
+  # Asynchronous Message Broker
+  sentinel-mq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: sentinel-mq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"   # RabbitMQ messaging port
+      - "15672:15672" # Management UI Dashboard
+    environment:
+      RABBITMQ_DEFAULT_USER: sentinel_guest
+      RABBITMQ_DEFAULT_PASS: sentinel_guest
+
+volumes:
+  sentinel_pgdata:
